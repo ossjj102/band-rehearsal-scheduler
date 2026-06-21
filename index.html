@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BandSync - 밴드부 합주 일정 조율 서비스</title>
+    <meta name="description" content="밴드 부원들의 가능 시간을 입력하고 최적의 합주 일정을 자동으로 계산하는 스마트 일정 조율 도구">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <i class="fa-solid fa-guitar logo-icon"></i>
+                <h1>Band<span>Sync</span></h1>
+            </div>
+            <p class="header-subtitle">합주가 즐거워지는 시간, 부원들의 가능 시간을 조율해보세요.</p>
+        </header>
+
+        <!-- Main Content Layout -->
+        <main class="app-main">
+            <!-- Left Panel: Sidebar (Member Input & Controls) -->
+            <section class="sidebar-panel">
+                <!-- Member Input Card -->
+                <div class="glass-card member-input-card">
+                    <h2 class="card-title">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span id="form-action-title">부원 추가하기</span>
+                    </h2>
+                    <form id="member-form" onsubmit="return false;">
+                        <input type="hidden" id="edit-member-id" value="">
+                        <div class="form-group">
+                            <label for="member-name">이름</label>
+                            <div class="input-wrapper">
+                                <i class="fa-regular fa-user input-icon"></i>
+                                <input type="text" id="member-name" placeholder="이름을 입력하세요 (예: 김코딩)" required autocomplete="off">
+                            </div>
+                        </div>
+                        
+                        <div class="form-instruction">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span>우측 캘린더에서 <strong>가능한 시간대</strong>를 드래그하여 선택해주세요.</span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" id="btn-save-member" class="btn btn-primary">
+                                <i class="fa-solid fa-check"></i>
+                                <span id="btn-save-text">부원 추가</span>
+                            </button>
+                            <button type="button" id="btn-cancel-edit" class="btn btn-secondary hidden">
+                                <i class="fa-solid fa-xmark"></i> 취소
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Member List Card -->
+                <div class="glass-card member-list-card">
+                    <div class="card-header-flex">
+                        <h2 class="card-title">
+                            <i class="fa-solid fa-users"></i>
+                            <span>합주 참여 부원 (<span id="member-count">0</span>명)</span>
+                        </h2>
+                        <button type="button" id="btn-clear-all" class="btn-text" title="모든 데이터 초기화">
+                            <i class="fa-solid fa-trash-can"></i> 전체 삭제
+                        </button>
+                    </div>
+                    
+                    <div id="members-container" class="members-container">
+                        <!-- Empty State -->
+                        <div class="empty-state" id="members-empty">
+                            <i class="fa-solid fa-users-slash empty-icon"></i>
+                            <p>등록된 부원이 없습니다.</p>
+                            <span>상단 폼과 시간표를 통해 부원을 추가해보세요!</span>
+                        </div>
+                        
+                        <!-- Dynamic Member Items will be injected here -->
+                        <ul id="members-list" class="members-list hidden"></ul>
+                    </div>
+                </div>
+
+                <!-- Global Actions -->
+                <div class="global-actions">
+                    <button type="button" id="btn-calculate" class="btn btn-accent btn-large" disabled>
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> 공통 시간 찾기
+                    </button>
+                </div>
+            </section>
+
+            <!-- Right Panel: Scheduling Calendar Grid -->
+            <section class="calendar-panel">
+                <div class="glass-card calendar-card">
+                    <div class="calendar-header">
+                        <div class="calendar-title-area">
+                            <h2 class="card-title">
+                                <i class="fa-regular fa-calendar-days"></i>
+                                <span id="calendar-mode-title">시간표 설정</span>
+                            </h2>
+                            <p class="calendar-desc" id="calendar-mode-desc">새로운 부원의 가능한 시간대를 선택하는 중입니다.</p>
+                        </div>
+                        
+                        <div class="calendar-controls">
+                            <button type="button" id="btn-clear-grid" class="btn btn-outline btn-sm">
+                                <i class="fa-solid fa-rotate-left"></i> 선택 초기화
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Calendar Grid Wrapper (Scrollable on mobile) -->
+                    <div class="grid-scroll-container">
+                        <div class="calendar-grid" id="calendar-grid">
+                            <!-- Header Row: Days -->
+                            <div class="grid-header-cell time-column-header">시간</div>
+                            <!-- Day columns will be dynamically generated by JS -->
+                            
+                            <!-- Body Rows: Hours (Generated dynamically by JS) -->
+                        </div>
+                    </div>
+
+                    <div class="grid-legend">
+                        <div class="legend-item">
+                            <span class="legend-color select-legend"></span>
+                            <span>선택됨</span>
+                        </div>
+                        <div class="legend-item heatmap-legend hidden" id="heatmap-legend-container">
+                            <span class="legend-color heatmap-level-1"></span>
+                            <span class="legend-color heatmap-level-2"></span>
+                            <span class="legend-color heatmap-level-3"></span>
+                            <span class="legend-color heatmap-level-4"></span>
+                            <span>공통도 (높음)</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom Panel: Results Section (Revealed when calculations run) -->
+        <section class="results-section hidden" id="results-section">
+            <div class="glass-card results-card">
+                <div class="results-header">
+                    <h2 class="results-title">
+                        <i class="fa-solid fa-circle-check text-accent"></i>
+                        <span>조율 결과 분석</span>
+                    </h2>
+                    <button type="button" id="btn-close-results" class="btn-icon-close" title="결과 닫기">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="results-body">
+                    <!-- Left: Recommendations and Statistics -->
+                    <div class="results-stats">
+                        <div class="stat-box">
+                            <div class="stat-value" id="stat-max-members">0 / 0 명</div>
+                            <div class="stat-label">최대 참여 가능 부원</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="stat-best-slots-count">0개</div>
+                            <div class="stat-label">추천 시간대 수</div>
+                        </div>
+                    </div>
+
+                    <div class="results-recommendations">
+                        <h3><i class="fa-solid fa-award text-yellow"></i> 추천 합주 시간대</h3>
+                        <div id="recommendations-container" class="recommendations-container">
+                            <!-- Dynamic recommendations will be injected here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Right: Share / Copy Summary -->
+                    <div class="results-share">
+                        <h3><i class="fa-solid fa-share-nodes"></i> 결과 공유하기</h3>
+                        <p class="share-desc">일정 조율 결과를 복사하여 메신저(카카오톡, 디스코드 등)에 공유해보세요.</p>
+                        <div class="share-box">
+                            <textarea id="share-text" readonly class="share-textarea" placeholder="결과 계산 후 텍스트가 표시됩니다."></textarea>
+                            <button type="button" id="btn-copy-share" class="btn btn-secondary">
+                                <i class="fa-regular fa-copy"></i> 복사하기
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 BandSync. GitHub Pages 배포용으로 구성되었습니다. <a href="https://github.com" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i> GitHub</a></p>
+        </footer>
+    </div>
+
+    <!-- Custom Tooltip for Hover Info -->
+    <div id="custom-tooltip" class="custom-tooltip hidden"></div>
+
+    <!-- Custom Script -->
+    <script src="script.js"></script>
+</body>
+</html>
